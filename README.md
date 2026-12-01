@@ -1,57 +1,65 @@
+
 # Viralyze (Nex AI) — Frontend
 
-Estúdio de marketing viral para TikTok Shop: descubra produtos e vídeos em alta, crie influencers IA e gere prompts de imagem e vídeo prontos para ferramentas como Midjourney, Runway e Kling.
+A viral marketing studio for TikTok Shop: discover trending products and videos, create AI influencers, and generate image and video prompts ready to use with tools like Midjourney, Runway, and Kling.
 
-## Funcionalidades
+## Features
 
-- **Inventário**: produtos virais por nicho, favoritos e importação por link de loja.
-- **Vídeos Virais**: vídeos em alta no TikTok como referência.
-- **Estúdio Livre**: chat para gerar prompts de imagem e vídeo e extrair o movimento de um vídeo de referência.
-- **Viralize A.I**: escolha um avatar e receba um prompt de vídeo pronto.
-- **Influencers**: avatares prontos ou criados em etapas.
-- **Biblioteca de Imagens, histórico de prompts e backup** dos dados.
-- **Português e inglês**: o idioma é detectado pelo navegador.
+- **Inventory**: Discover viral products by niche, save favorites, and import products using store links.
+- **Viral Videos**: Explore trending TikTok videos for inspiration and reference.
+- **Free Studio**: Chat interface for generating image and video prompts and extracting motion from reference videos.
+- **Viralize A.I**: Choose an avatar and receive a ready-to-use video prompt.
+- **Influencers**: Use pre-built avatars or create custom influencers step by step.
+- **Image Library, prompt history, and data backup.**
+- **Portuguese and English**: The language is automatically detected based on browser settings.
 
-## Stack
+## Tech Stack
 
-HTML, CSS e JavaScript puro, sem build. Hospedado na Vercel (cabeçalhos de segurança em `vercel.json`). Os dados do usuário (favoritos, projetos, prompts) ficam só no navegador.
+Pure HTML, CSS, and JavaScript, with no build process required. Hosted on Vercel (security headers configured in `vercel.json`).
 
-## Estrutura
+User data (favorites, projects, and prompts) is stored locally in the browser.
 
-```
-index.html       App (acesso por chave de licença)
-landing/         Landing page, termos de uso e política de privacidade
-admin/           Painel administrativo
-404.html         Página de erro
-js/              Lógica do app, sessão, Estúdio Livre e tradução (i18n)
-css/             Estilos
-assets/          Imagens e mídia
-```
+## Project Structure
+
+    index.html       App (license key access)
+    landing/         Landing page, terms of service, and privacy policy
+    admin/           Administrative dashboard
+    404.html         Error page
+    js/              App logic, session management, Free Studio, and translations (i18n)
+    css/             Stylesheets
+    assets/          Images and media files
 
 ## Backend
 
-O frontend se comunica com um backend privado (Node.js, Express e MongoDB) que valida as licenças e atende as chamadas protegidas da API. Este repositório não contém chaves nem segredos.
+The frontend communicates with a private backend built with Node.js, Express, and MongoDB. The backend validates licenses and handles protected API requests.
 
-## Rodar localmente
+This repository does not contain any API keys or sensitive credentials.
 
-Não há dependências nem build. Sirva a pasta raiz com qualquer servidor estático:
+## Running Locally
 
-```bash
-npx serve .
-```
+No dependencies or build process are required. Serve the root directory using any static file server:
 
-Abra `http://localhost:3000`. Para testar o app completo é preciso um backend acessível e uma licença válida.
+    npx serve .
 
-## Tradução (PT → EN)
+Open `http://localhost:3000`.
 
-`js/i18n.js` lê o primeiro idioma do navegador e, se for inglês, carrega o dicionário `js/i18n.en.js` e traduz o site, inclusive o que o JS insere depois.
+To test the complete application, you need access to a running backend and a valid license.
 
-| Ação | Como |
+## Translation (PT → EN)
+
+`js/i18n.js` detects the browser's primary language. If English is detected, it loads the `js/i18n.en.js` dictionary and translates the website, including dynamically generated content inserted by JavaScript.
+
+| Action | How |
 |---|---|
-| Forçar idioma | `?lang=en` ou `?lang=pt` na URL (fica salvo no navegador) |
-| Voltar ao automático | `I18N.setLang(null)` no console |
-| Traduzir uma string no JS | `I18N.t("texto em pt")` |
-| Não traduzir um elemento | atributo `data-no-i18n` |
-| Adicionar ou corrigir tradução | edite `js/i18n.en.js` (`"texto em pt": "english text"`) |
+| Force a language | Add `?lang=en` or `?lang=pt` to the URL (saved in the browser) |
+| Return to automatic detection | Run `I18N.setLang(null)` in the console |
+| Translate a string in JavaScript | `I18N.t("texto em pt")` |
+| Exclude an element from translation | Add the `data-no-i18n` attribute |
+| Add or update a translation | Edit `js/i18n.en.js` using `"texto em pt": "english text"` |
 
-Limitações: o `/admin` não está traduzido, o preço continua em R$, mensagens vindas do backend ficam no idioma original, e a tradução dos textos legais deve ser revisada por um advogado.
+### Limitations
+
+- The `/admin` section is not translated.
+- Prices are still displayed in Brazilian reais (R$).
+- Messages returned by the backend remain in their original language.
+- Translations of legal documents should be reviewed by a qualified lawyer.
