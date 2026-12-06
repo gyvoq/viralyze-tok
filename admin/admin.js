@@ -220,6 +220,7 @@ function renderTable(){
     const devs=md>1?` · ${Number(l.devicesUsed)||0}/${md} disp.`:'';
     const desc=l.description?`<span class="desc">${esc(l.description)}</span>`:'';
     const revoke=s==='revoked'?'':`<button class="act act-revoke" data-click="confirmRevoke" data-args='["${l.key}"]'>Revogar</button>`;
+    const logs=(s!=='unused'||Number(l.devicesUsed)>0)?`<button class="act act-logs" data-click="openLogs" data-args='["${l.key}"]'>Registros</button>`:'';
     const reset=(l.deviceLocked&&s!=='revoked')?`<button class="act act-copy" data-click="confirmReset" data-args='["${l.key}"]' title="Libera a chave para ser ativada em outro dispositivo">Liberar</button>`:'';
     return `<tr>
       <td class="td-key"><span class="key-cell">${l.key}<span class="sub">${months}${devs} · criada em ${safeFmt(l.createdAt)}</span>${desc}</span></td>
@@ -228,6 +229,7 @@ function renderTable(){
       <td class="td-exp date-cell"><span class="td-label">Expira</span>${safeFmt(l.expiresAt)}</td>
       <td class="td-actions"><div class="actions">
         <button class="act act-copy" data-click="copyText" data-args='["${l.key}"]'>Copiar</button>
+        ${logs}
         ${reset}
         ${revoke}
         <button class="act act-delete" data-click="confirmDelete" data-args='["${l.key}"]'>Apagar</button>
@@ -260,6 +262,63 @@ async function doDelete(key){
   const r=await fetch(`${API}/api/admin/licenses/${key}/hard`,{method:'DELETE',headers:{'X-Admin-Secret':adminSecret}});
   if(r.ok){showToast('Licença apagada');loadLicenses();}else showToast('Erro ao apagar');
 }
+
+const EV={
+  login:['Entrou','ok'],access:['Acessou',''],logout:['Saiu',''],
+  limit:['Bloqueado: limite de aparelhos','bad'],denied:['Bloqueado','bad'],
+  revoke:['Chave revogada (admin)','bad'],reset:['Aparelhos liberados (admin)','']
+};
+const fmtTime=ts=>new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','');
+function netOf(ip){
+  ip=String(ip||'');
+  if(/^\d+\.\d+\.\d+\.\d+$/.test(ip))return ip.split('.').slice(0,3).join('.');
+  return ip.split(':').slice(0,4).join(':');
+}
+function logsSummary(logs){
+  const since=Date.now()-30*86400000, nets={}, uas={}, devs={};
+  let blocked=0;
+  logs.forEach(e=>{
+    if(e.t<since)return;
+    if(e.ip&&e.ev!=='limit'&&e.ev!=='denied')nets[netOf(e.ip)]=1;
+    if(e.ua&&(e.ev==='login'||e.ev==='access'))uas[e.ua]=1;
+    if(e.d&&(e.ev==='login'||e.ev==='access'))devs[e.d]=1;
+    if(e.ev==='limit')blocked++;
+  });
+  const n=Object.keys(nets).length, u=Object.keys(uas).length, d=Object.keys(devs).length;
+  const warn=n>=5||blocked>=3;
+  return `<div class="log-sum${warn?' warn':''}"><b>Últimos 30 dias:</b> ${d} ${d===1?'aparelho':'aparelhos'} · ${n} ${n===1?'rede':'redes'} · ${u} ${u===1?'navegador':'navegadores'} · ${blocked} ${blocked===1?'bloqueio':'bloqueios'}${warn?'<br><span>Muitas redes ou bloqueios: pode ser chave compartilhada.</span>':''}</div>`;
+}
+function openLogs(key){
+  if(!KEY_RE.test(key))return;
+  const box=document.getElementById('logs-list');
+  document.getElementById('logs-title').textContent='Registros · '+key;
+  box.innerHTML='<div class="empty">Carregando…</div>';
+  document.getElementById('logs-modal').classList.add('open');
+  fetch(`${API}/api/admin/licenses/${key}/logs`,{headers:{'X-Admin-Secret':adminSecret}})
+    .then(r=>{
+      if(r.status===401||r.status===403||r.status===429){showToast(r.status===429?'Muitas tentativas. Aguarde.':'Sessão inválida. Entre novamente.');throw new Error('auth');}
+      if(!r.ok)throw new Error('http');
+      return r.json();
+    })
+    .then(d=>{
+      const logs=Array.isArray(d.logs)?d.logs:[];
+      if(!logs.length){box.innerHTML='<div class="empty">Nenhum registro ainda. Os registros começam a partir desta atualização.</div>';return;}
+      box.innerHTML=logsSummary(logs)+logs.map(e=>{
+        const ev=EV[e.ev]||[e.ev,''];
+        const det=[];
+        if(e.how)det.push(e.how);
+        if(e.why)det.push(e.why);
+        if(e.d)det.push(e.ev==='limit'?'aparelho não cadastrado #'+e.d:'aparelho #'+e.d);
+        if(e.ua)det.push(e.ua);
+        if(e.ip)det.push('IP '+e.ip);
+        return `<div class="log-row"><time>${esc(fmtTime(e.t))}</time><div><span class="log-ev ${ev[1]}">${esc(ev[0])}</span><p>${esc(det.join(' · '))}</p></div></div>`;
+      }).join('');
+    })
+    .catch(()=>{box.innerHTML='<div class="empty">Erro ao carregar os registros.</div>';});
+}
+function closeLogs(){document.getElementById('logs-modal').classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLogs();});
+document.getElementById('logs-modal').addEventListener('click',e=>{if(e.target.id==='logs-modal')closeLogs();});
 
 function showConfirm(title,parts,okLabel,tone,onOk){
   document.getElementById('confirm-title').textContent=title;
@@ -294,7 +353,7 @@ function onSearchInput(){resetVisible();renderTable();}
 const ACTIONS={
   doLogin,doLogout,loadLicenses,createLicenses,copyAllKeys,copyText,changeQty,setFilter,showMore,
   closeConfirm,toggleDD,openCal,navCal,pickDate,pickValidity,confirmRevoke,confirmDelete,confirmReset,
-  onDateModeChange,onSearchInput,pickDevices,noop,
+  onDateModeChange,onSearchInput,pickDevices,noop,openLogs,closeLogs,
 };
 
 function runAction(el,e,attr){
