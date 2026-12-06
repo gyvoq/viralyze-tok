@@ -10,6 +10,7 @@
 
 const licenseStore = require('../models/licenseStore');
 const audit = require('../utils/audit');
+const logStore = require('../models/logStore');
 
 const ctx = (req, extra = {}) => ({ ip: req.ip, userAgent: req.headers['user-agent'], ...extra });
 
@@ -45,6 +46,7 @@ async function revokeLicense(req, res) {
     const ok = await licenseStore.revoke(key);
     if (!ok) return res.status(404).json({ error: 'Licença não encontrada.' });
     audit.log('admin_revoke', ctx(req, { key }));
+    await logStore.logEvent(key, 'revoke', null);
     return res.json({ success: true });
   } catch (err) {
     console.error('[Admin] revokeLicense:', err.message);
@@ -59,6 +61,7 @@ async function deleteLicense(req, res) {
     const ok = await licenseStore.remove(key);
     if (!ok) return res.status(404).json({ error: 'Licença não encontrada.' });
     audit.log('admin_delete', ctx(req, { key }));
+    await logStore.removeByKey(key);
     return res.json({ success: true });
   } catch (err) {
     console.error('[Admin] deleteLicense:', err.message);
@@ -73,6 +76,7 @@ async function resetDevice(req, res) {
     const ok = await licenseStore.resetDevice(key);
     if (!ok) return res.status(404).json({ error: 'Licença não encontrada.' });
     audit.log('admin_reset_device', ctx(req, { key }));
+    await logStore.logEvent(key, 'reset', null);
     return res.json({ success: true });
   } catch (err) {
     console.error('[Admin] resetDevice:', err.message);
@@ -80,4 +84,17 @@ async function resetDevice(req, res) {
   }
 }
 
-module.exports = { createLicense, listLicenses, revokeLicense, deleteLicense, resetDevice };
+async function licenseLogs(req, res) {
+  try {
+    const { key } = req.sanitized;
+    const license = await licenseStore.findByKey(key);
+    if (!license) return res.status(404).json({ error: 'Licença não encontrada.' });
+    const logs = await logStore.getLogs(key);
+    return res.json({ key, maxDevices: license.maxDevices || 1, logs });
+  } catch (err) {
+    console.error('[Admin] licenseLogs:', err.message);
+    return res.status(500).json({ error: 'Erro interno.' });
+  }
+}
+
+module.exports = { createLicense, listLicenses, revokeLicense, deleteLicense, resetDevice, licenseLogs };
