@@ -1,4 +1,3 @@
-
 'use strict';
 
 require('dotenv').config();
@@ -17,7 +16,7 @@ const {
 const { requireAdmin, requireSession } = require('./middleware/auth');
 
 const { activateLicense, verifySession, logout } = require('./controllers/licenseController');
-const { listLicenses, createLicense, revokeLicense, deleteLicense, resetDevice } = require('./controllers/adminController');
+const { listLicenses, createLicense, revokeLicense, deleteLicense, resetDevice, licenseLogs } = require('./controllers/adminController');
 const licenseStore = require('./models/licenseStore');
 const { extractMotion, extractQuota } = require('./controllers/extractController');
 const { viralCover } = require('./controllers/coverController');
@@ -96,6 +95,12 @@ app.post(
 app.use('/api/admin', adminFailLimiter, adminLimiter, requireAdmin);
 
 app.get('/api/admin/licenses', listLicenses);
+
+app.get(
+  '/api/admin/licenses/:key/logs',
+  sanitizeKeyParam,
+  licenseLogs
+);
 
 app.post(
   '/api/admin/licenses',
